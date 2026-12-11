@@ -15,10 +15,10 @@ import com.journeyapps.barcodescanner.ScanOptions
 class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
-    private lateinit var hint: TextView
+    private lateinit var hintView: TextView
 
-    // يقبل فقط عناوين الشبكات المنزلية الخاصة، حتى لا يفتح رمز QR مزيف موقعًا خارجيًا.
-    private val allowed = Regex("""^http://(192\.168|10|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){1,2}:\d{2,5}/\?t=[0-9a-f]+$""")
+    // يقبل فقط عناوين الشبكات المنزلية الخاصة
+    private val allowed = Regex("""^http://(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d{2,5}/\?t=[0-9a-f]+$""")
 
     private val scan = registerForActivityResult(ScanContract()) { r ->
         val text = r.contents ?: return@registerForActivityResult
@@ -33,6 +33,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        hintView = TextView(this).apply {
+            text = "امسح الرمز المعروض على التلفاز للبدء"
+            setPadding(32, 24, 32, 24)
+        }
+        web = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
 
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         bar.addView(Button(this).apply {
@@ -49,18 +58,12 @@ class MainActivity : ComponentActivity() {
             setOnClickListener {
                 getSharedPreferences("p", MODE_PRIVATE).edit().remove("url").apply()
                 web.loadUrl("about:blank")
-                hint.text = "امسح الرمز المعروض على التلفاز للبدء"
+                hintView.text = "امسح الرمز المعروض على التلفاز للبدء"
             }
         })
+
         root.addView(bar)
-
-        hint = TextView(this).apply { text = "امسح الرمز المعروض على التلفاز للبدء"; setPadding(32, 24, 32, 24) }
-        root.addView(hint)
-
-        web = WebView(this).apply {
-            setBackgroundColor(Color.BLACK)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
+        root.addView(hintView)
         root.addView(web)
         setContentView(root)
 
@@ -68,7 +71,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun show(url: String) {
-        hint.text = "البث المباشر"
+        hintView.text = "البث المباشر"
         web.loadUrl(url)
     }
 }
