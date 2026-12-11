@@ -49,6 +49,8 @@ class StreamService : Service() {
     private var server: MjpegServer? = null
     @Volatile private var latest: ByteArray? = null
     private var lastTs = 0L
+    private var uvc: UvcCapture? = null
+    private var uvcLive = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -93,7 +95,7 @@ class StreamService : Service() {
             val cm = getSystemService(CameraManager::class.java)
             val id = pickCamera(cm)
             if (id == null) {
-                status = "لا توجد كاميرا ظاهرة لنظام Camera2"
+                startUvc() // الكاميرا ليست في Camera2، نجرب UVC مباشرة
                 return
             }
             val map = cm.getCameraCharacteristics(id)
@@ -151,6 +153,26 @@ class StreamService : Service() {
         }
     }
 
+    private fun startUvc() {
+        status = "نجرب كاميرا UVC..."
+        uvcLive = false
+        uvc = UvcCapture(applicationContext, { data, w, h -> onUvcFrame(data, w, h) }, { s -> status = s })
+            .also { it.start() }
+    }
+
+    private fun onUvcFrame(data: ByteArray, w: Int, h: Int) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastTs < 100) return
+        lastTs = now
+        val bos = ByteArrayOutputStream()
+        YuvImage(data, ImageFormat.NV21, w, h, null).compressToJpeg(Rect(0, 0, w, h), 70, bos)
+        latest = bos.toByteArray()
+        if (!uvcLive) {
+            uvcLive = true
+            status = "يعمل (UVC ${w}x$h)"
+        }
+    }
+
     private fun onFrame(r: ImageReader) {
         val img = r.acquireLatestImage() ?: return
         try {
@@ -199,6 +221,8 @@ class StreamService : Service() {
         try { session?.close() } catch (_: Exception) {}
         try { camera?.close() } catch (_: Exception) {}
         try { reader?.close() } catch (_: Exception) {}
+        uvc?.stop()
+        uvc = null
         server?.stop()
         thread?.quitSafely()
         latest = null

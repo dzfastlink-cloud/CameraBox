@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity() {
     private fun listCameras(): String = try {
         val cm = getSystemService(CameraManager::class.java)
         if (cm.cameraIdList.isEmpty()) {
-            "لا شيء. إذا كانت الكاميرا تعمل في تطبيق آخر فهي على الأرجح UVC مباشرة، وسنضيف دعمها في الخطوة التالية."
+            "لا شيء. كاميرتك من نوع UVC، ويتولاها التطبيق مباشرة عند بدء البث."
         } else {
             cm.cameraIdList.joinToString("\n") { id ->
                 val f = cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING)
