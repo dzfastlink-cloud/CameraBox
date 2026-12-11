@@ -14,7 +14,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --stacktrace
+      - name: Build (with retries)
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug --stacktrace && exit 0
+            echo "retry $i"
+            sleep 60
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: apks
